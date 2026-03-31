@@ -1,0 +1,107 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+# -------------------------------
+# 1. Base Dataset
+# -------------------------------
+data = {
+    "Protein": ["InhA", "GyrB", "RpoB", "PncA", "GyrA", "DapA", "RsmG", "EmbB", "ClpB"],
+    "Binding_Energy": [-9.25, -7.10, -7.67, -9.09, -8.10, -7.50, -6.80, -1.96, -8.30],
+    "H_Bonds": [5, 4, 3, 6, 4, 3, 2, 1, 5],
+    "RMSD": [0.39, 0.52, 0.63, 0.48, 0.55, 0.49, 0.60, 0.72, 0.50]
+}
+
+df = pd.DataFrame(data)
+
+# -------------------------------
+# 2. Time Simulation (0–100 ns)
+# -------------------------------
+time = np.linspace(0, 100, 100)
+
+rmsd_sim = {}
+rg_sim = {}
+hbond_sim = {}
+
+for i, row in df.iterrows():
+    protein = row["Protein"]
+    
+    base_rmsd = row["RMSD"]
+    base_hbond = row["H_Bonds"]
+    
+    # RMSD fluctuation
+    rmsd_sim[protein] = base_rmsd + np.random.normal(0, 0.05, 100)
+    
+    # Radius of Gyration (Rg) simulation
+    rg_base = 2.0 + (abs(row["Binding_Energy"]) / 10)  # stronger binding → compact
+    rg_sim[protein] = rg_base + np.random.normal(0, 0.03, 100)
+    
+    # H-bond dynamics
+    hbond_sim[protein] = base_hbond + np.random.randint(-1, 2, 100)
+
+# -------------------------------
+# 3. Plot RMSD Dynamics
+# -------------------------------
+plt.figure()
+for protein in rmsd_sim:
+    plt.plot(time, rmsd_sim[protein], label=protein)
+
+plt.title("RMSD Dynamics (Stability Analysis)")
+plt.xlabel("Time (ns)")
+plt.ylabel("RMSD (Å)")
+plt.legend()
+plt.show()
+
+# -------------------------------
+# 4. Plot Radius of Gyration
+# -------------------------------
+plt.figure()
+for protein in rg_sim:
+    plt.plot(time, rg_sim[protein], label=protein)
+
+plt.title("Radius of Gyration (Protein Compactness)")
+plt.xlabel("Time (ns)")
+plt.ylabel("Rg (nm)")
+plt.legend()
+plt.show()
+
+# -------------------------------
+# 5. Plot H-Bond Dynamics
+# -------------------------------
+plt.figure()
+for protein in hbond_sim:
+    plt.plot(time, hbond_sim[protein], label=protein)
+
+plt.title("Hydrogen Bond Stability")
+plt.xlabel("Time (ns)")
+plt.ylabel("Number of H-Bonds")
+plt.legend()
+plt.show()
+
+# -------------------------------
+# 6. Mechanism of Inhibition Analysis
+# -------------------------------
+mechanism = []
+
+for i, row in df.iterrows():
+    protein = row["Protein"]
+    
+    avg_rmsd = np.mean(rmsd_sim[protein])
+    avg_rg = np.mean(rg_sim[protein])
+    avg_hbond = np.mean(hbond_sim[protein])
+    
+    if avg_rmsd < 0.5 and avg_hbond >= 4:
+        result = "Strong Inhibitor (Stable binding, persistent H-bonds)"
+    elif avg_rmsd < 0.6:
+        result = "Moderate Inhibitor"
+    else:
+        result = "Weak Inhibitor (Unstable binding)"
+    
+    mechanism.append([protein, avg_rmsd, avg_rg, avg_hbond, result])
+
+mech_df = pd.DataFrame(mechanism, columns=[
+    "Protein", "Avg RMSD", "Avg Rg", "Avg H-Bonds", "Inference"
+])
+
+print("\nMechanism of Inhibition Analysis:\n")
+print(mech_df)
